@@ -103,3 +103,23 @@ test('already clean markdown is unchanged', () => {
 	const input = '# Title\n\nSome **bold** text with $x$ math.\n\n- item one\n- item two\n';
 	assert.equal(clean(input), input);
 });
+
+test('copy-button cleanup preserves content in closed and unclosed fences', () => {
+	for (const fence of [
+		'```text\nRun\n```',
+		'~~~text\nCopy\nEdit\n~~~',
+		'```text\nCopy code\nRun',
+	]) {
+		assert.equal(clean(fence), fence);
+	}
+});
+
+test('copy-button cleanup still removes the UI label before a fence', () => {
+	const fence = '```javascript\nRun\nconst item = list[1];\n```';
+	assert.equal(clean('javascript\nCopy code\n' + fence), fence);
+});
+
+test('citation cleanup preserves numeric Obsidian links and embeds', () => {
+	const input = 'See [[1]], [[2#Heading|Label]], and ![[3]]. Claim [4][5].';
+	assert.equal(clean(input), 'See [[1]], [[2#Heading|Label]], and ![[3]]. Claim.');
+});

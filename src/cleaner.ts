@@ -77,10 +77,10 @@ const INLINE_MATH = /\\\(([^\n]+?)\\\)/g;
 // Try it: https://regex101.com/?regex=%5B%20%5Ct%5D*%E3%80%90%5B%5E%E3%80%91%5Cn%5D*%E3%80%91&flags=g&testString=%20%E3%80%904%3A0%E2%80%A0source%E3%80%91
 const FILE_CITATION = /[ \t]*【[^】\n]*】/g;
 
-// Numeric citations like [1], [1, 2], [1-3] or [1][2]; not links, footnote refs or reference definitions.
+// Numeric citations like [1], [1, 2], [1-3] or [1][2]; not links, wikilinks,
+// footnote refs or reference definitions. An opening bracket inside [[...]] cannot start a citation.
 // Matches "fast [1][2].", rejects "[1](https://x.com) or [1]: https://x.com".
-// Try it: https://regex101.com/?regex=%5B%20%5Ct%5D*(%3F%3A%5C%5B%5Cd%7B1%2C3%7D(%3F%3A%5Cs*%5B%2C%E2%80%93-%5D%5Cs*%5Cd%7B1%2C3%7D)*%5C%5D)%2B(%3F!%5B(%5C%5B%3A%5D)&flags=g&testString=fast%20%5B1%5D%5B2%5D.
-const NUMERIC_CITATION = /[ \t]*(?:\[\d{1,3}(?:\s*[,–-]\s*\d{1,3})*\])+(?![([:])/g;
+const NUMERIC_CITATION = /[ \t]*(?<!\[)(?:\[\d{1,3}(?:\s*[,–-]\s*\d{1,3})*\])+(?![([:])/g;
 
 // A trailing Sources/References/Citations block made only of list items, links or blank lines.
 // Matches "\n\nSources:\n- https://a.com", rejects "\n\nSources: see the docs, then continue writing".
@@ -214,10 +214,10 @@ export const normalizeLineEndings = (text: string): string => text.replace(LINE_
 /** Clean markdown copied from an AI chat. Code blocks and inline code are never modified. */
 export function cleanText(input: string, options: CleanOptions = DEFAULT_CLEAN_OPTIONS): string {
 	const normalized = normalizeLineEndings(input);
-	// Chat UI artifacts sit next to code blocks, so remove them before masking code.
-	const preMasked = options.fixCodeArtifacts ? fixCodeArtifacts(normalized) : normalized;
-	const { masked, saved } = protectCode(preMasked);
+	// Mask code first so standalone labels inside a fence are preserved.
+	const { masked, saved } = protectCode(normalized);
 	const steps: Array<[boolean, (t: string) => string]> = [
+		[options.fixCodeArtifacts, fixCodeArtifacts],
 		[options.fixLatex, fixLatex],
 		[options.stripCitations, stripCitations],
 		[options.stripSourcesFooter, stripSourcesFooter],
